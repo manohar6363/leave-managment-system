@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<!--
+    my-leaves.html
+    Shows the authenticated employee's own leave requests.
+    Data is loaded server-side via Thymeleaf model attribute 'leaves'.
+    Status badges are color-coded: PENDING=amber, APPROVED=green, REJECTED=red.
+-->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Leave Requests — LMS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="app-layout">
+
+    <!-- ========== SIDEBAR ========== -->
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon">🗓️</div>
+            <div class="logo-text">LMS<span>Leave Management</span></div>
+        </div>
+
+        <div class="sidebar-user">
+            <div class="user-info">
+                <div class="user-avatar" th:text="${#strings.toUpperCase(#strings.substring(username, 0, 1))}">E</div>
+                <div>
+                    <div class="user-name" th:text="${username}">employee</div>
+                    <div class="user-role">Employee</div>
+                </div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <span class="nav-label">Navigation</span>
+            <a th:href="@{/employee/dashboard}" class="nav-item">
+                <span class="nav-icon">🏠</span> Dashboard
+            </a>
+            <a th:href="@{/employee/apply-leave}" class="nav-item">
+                <span class="nav-icon">📝</span> Apply for Leave
+            </a>
+            <a th:href="@{/employee/my-leaves}" class="nav-item active">
+                <span class="nav-icon">📋</span> My Leave Requests
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <a th:href="@{/logout}" class="nav-item" style="color: #f87171;">
+                <span class="nav-icon">🚪</span> Logout
+            </a>
+        </div>
+    </aside>
+
+    <!-- ========== MAIN CONTENT ========== -->
+    <main class="main-content">
+
+        <header class="top-bar">
+            <div class="top-bar-title">My Leave Requests</div>
+            <div class="top-bar-right">
+                <a th:href="@{/employee/apply-leave}" class="btn btn-primary btn-sm">+ Apply for Leave</a>
+                <a th:href="@{/logout}" class="btn btn-ghost btn-sm">Logout</a>
+            </div>
+        </header>
+
+        <div class="page-content">
+
+            <div class="page-header">
+                <h2>My Leave Requests</h2>
+                <p>All leave requests you have submitted, with their current status.</p>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>📋 Request History</h3>
+                    <span class="text-muted text-small"
+                          th:text="${leaves != null ? #lists.size(leaves) + ' total request(s)' : '0 requests'}">
+                    </span>
+                </div>
+
+                <!-- Empty state -->
+                <div th:if="${leaves == null or #lists.isEmpty(leaves)}" class="empty-state">
+                    <div class="empty-icon">📭</div>
+                    <h3>No leave requests yet</h3>
+                    <p>You haven't submitted any leave requests. Apply for one to get started.</p>
+                    <a th:href="@{/employee/apply-leave}" class="btn btn-primary mt-2">Apply for Leave</a>
+                </div>
+
+                <!-- Leave requests table -->
+                <div th:if="${leaves != null and not #lists.isEmpty(leaves)}" class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Reason</th>
+                                <th>Start Date</th>
+                                <th>End Date</th>
+                                <th>Duration</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="leave, stat : ${leaves}">
+                                <td class="text-muted text-small" th:text="${stat.index + 1}">1</td>
+                                <td>
+                                    <span th:text="${leave.reason}"
+                                          style="max-width:250px; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"
+                                          th:title="${leave.reason}">
+                                        Reason
+                                    </span>
+                                </td>
+                                <td th:text="${#temporals.format(leave.startDate, 'dd MMM yyyy')}">01 Jan 2024</td>
+                                <td th:text="${#temporals.format(leave.endDate, 'dd MMM yyyy')}">05 Jan 2024</td>
+                                <td class="text-muted text-small"
+                                    th:text="${T(java.time.temporal.ChronoUnit).DAYS.between(leave.startDate, leave.endDate) + 1} + ' day(s)'">
+                                    5 day(s)
+                                </td>
+                                <td>
+                                    <!-- PENDING badge -->
+                                    <span th:if="${leave.status.name() == 'PENDING'}"
+                                          class="badge badge-pending">⏳ Pending</span>
+                                    <!-- APPROVED badge -->
+                                    <span th:if="${leave.status.name() == 'APPROVED'}"
+                                          class="badge badge-approved">✓ Approved</span>
+                                    <!-- REJECTED badge -->
+                                    <span th:if="${leave.status.name() == 'REJECTED'}"
+                                          class="badge badge-rejected">✕ Rejected</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>
