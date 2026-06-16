@@ -17,6 +17,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import com.lms.dto.ApprovalHistoryDto;
+import com.lms.service.ApprovalHistoryService;
 
 import java.util.List;
 
@@ -26,6 +28,7 @@ import java.util.List;
 public class LeaveApiController {
 
     private final LeaveService leaveService;
+    private final ApprovalHistoryService approvalHistoryService;
 
     // =============================================
     // POST /api/leaves/apply
@@ -79,8 +82,13 @@ public class LeaveApiController {
     // =============================================
     @PutMapping("/approve/{id}")
     @PreAuthorize("hasRole('MANAGER')")
-    public ResponseEntity<LeaveResponseDto> approveLeave(@PathVariable Long id) {
-        return ResponseEntity.ok(leaveService.approveLeave(id));
+    public ResponseEntity<LeaveResponseDto> approveLeave(
+            @PathVariable Long id,
+            @RequestParam(required = false, defaultValue = "") String remarks,
+            Authentication authentication
+    ) {
+        String performedBy = authentication.getName();
+        return ResponseEntity.ok(leaveService.approveLeave(id, performedBy, remarks));
     }
 
     // =============================================
@@ -89,7 +97,17 @@ public class LeaveApiController {
     // =============================================
     @PutMapping("/reject/{id}")
     @PreAuthorize("hasRole('MANAGER')")
-    public ResponseEntity<LeaveResponseDto> rejectLeave(@PathVariable Long id) {
-        return ResponseEntity.ok(leaveService.rejectLeave(id));
+    public ResponseEntity<LeaveResponseDto> rejectLeave(
+            @PathVariable Long id,
+            @RequestParam(required = false, defaultValue = "") String remarks,
+            Authentication authentication
+    ) {
+        String performedBy = authentication.getName();
+        return ResponseEntity.ok(leaveService.rejectLeave(id, performedBy, remarks));
+    }
+    @GetMapping("/{id}/history")
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER')")
+    public ResponseEntity<List<ApprovalHistoryDto>> getLeaveHistory(@PathVariable Long id) {
+        return ResponseEntity.ok(approvalHistoryService.getHistoryForLeave(id));
     }
 }

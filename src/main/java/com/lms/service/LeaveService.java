@@ -22,6 +22,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.lms.enums.ApprovalAction;
+import com.lms.service.ApprovalHistoryService;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -32,6 +34,7 @@ public class LeaveService {
 
     private final LeaveRequestRepository leaveRequestRepository;
     private final UserRepository userRepository;
+    private final ApprovalHistoryService approvalHistoryService;
 
     // =============================================
     // Employee: Apply for a leave
@@ -40,7 +43,6 @@ public class LeaveService {
     public LeaveResponseDto applyLeave(String username, LeaveRequestDto dto) {
         User employee = getUser(username);
 
-        // Validate dates
         if (dto.getEndDate().isBefore(dto.getStartDate())) {
             throw new RuntimeException("End date cannot be before start date");
         }
@@ -54,6 +56,10 @@ public class LeaveService {
                 .build();
 
         LeaveRequest saved = leaveRequestRepository.save(leaveRequest);
+
+        // Record submission in approval history
+        approvalHistoryService.record(saved, ApprovalAction.SUBMITTED, username, "Leave request submitted");
+
         return mapToResponseDto(saved);
     }
 
@@ -95,20 +101,30 @@ public class LeaveService {
     // Manager: Approve a leave request
     // =============================================
     @Transactional
-    public LeaveResponseDto approveLeave(Long leaveId) {
+    public LeaveResponseDto approveLeave(Long leaveId, String performedBy, String remarks) {
         LeaveRequest leaveRequest = getLeaveRequest(leaveId);
         leaveRequest.setStatus(LeaveStatus.APPROVED);
-        return mapToResponseDto(leaveRequestRepository.save(leaveRequest));
+        LeaveRequest saved = leaveRequestRepository.save(leaveRequest);
+
+        // Record approval in history
+        approvalHistoryService.record(saved, ApprovalAction.APPROVED, performedBy, remarks);
+
+        return mapToResponseDto(saved);
     }
 
     // =============================================
     // Manager: Reject a leave request
     // =============================================
     @Transactional
-    public LeaveResponseDto rejectLeave(Long leaveId) {
+    public LeaveResponseDto rejectLeave(Long leaveId, String performedBy, String remarks) {
         LeaveRequest leaveRequest = getLeaveRequest(leaveId);
         leaveRequest.setStatus(LeaveStatus.REJECTED);
-        return mapToResponseDto(leaveRequestRepository.save(leaveRequest));
+        LeaveRequest saved = leaveRequestRepository.save(leaveRequest);
+
+        // Record rejection in history
+        approvalHistoryService.record(saved, ApprovalAction.REJECTED, performedBy, remarks);
+
+        return mapToResponseDto(saved);
     }
 
     // =============================================
